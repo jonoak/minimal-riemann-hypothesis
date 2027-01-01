@@ -1,0 +1,46 @@
+name = "minimal_rh"
+defaultTargets = ["MinimalRH", "Verify", "PlanarCrossingOnly", "Examples"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "d13f23b723b8a846827a245b89c10fc7d3f11612"
+
+[[lean_lib]]
+name = "GaussianModel"
+roots = ["GaussianModel"]
+leanOptions = [
+  { name = "autoImplicit", value = false },
+  { name = "linter.all", value = false },
+]
+
+[[lean_lib]]
+name = "MinimalRH"
+roots = ["MinimalRH"]
+leanOptions = [
+  { name = "autoImplicit", value = false },
+]
+
+[[lean_lib]]
+name = "Verify"
+roots = ["Verify"]
+leanOptions = [
+  { name = "autoImplicit", value = false },
+]
+
+[[lean_lib]]
+name = "Examples"
+# Examples.lean plus every file under Examples/. Some examples declare the same names,
+# so Examples.lean does not import all of them; the glob still builds each one.
+roots = ["Examples"]
+globs = ["Examples.*"]
+leanOptions = [
+  { name = "autoImplicit", value = false },
+]
+
+[[lean_lib]]
+name = "PlanarCrossingOnly"
+roots = ["PlanarCrossingOnly"]
+leanOptions = [
+  { name = "autoImplicit", value = false },
+]

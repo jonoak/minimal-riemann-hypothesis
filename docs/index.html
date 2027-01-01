@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minimal Riemann Hypothesis Explorer</title>
+<!--
+  Data notes:
+  - Module records are read from "modules" (or "modules_sample") in graph_data.json.
+  - The Stage 7 card appears whenever it has files in the active mode, so that
+    stage counts always add up to the mode total (the minimal core includes some).
+  - ARCHITECTURE.md and AUDIT.md are expected next to this file; README.md one level up.
+-->
+<style>
+:root {
+  --bg: #080c16; --panel: #0f1626; --panel2: #141d31; --border: #222d45;
+  --text: #dbe4f5; --muted: #8592ad; --accent: #7aa2ff;
+  --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: radial-gradient(1200px 500px at 15% -10%, #16213d 0%, var(--bg) 60%) no-repeat, var(--bg);
+  color: var(--text); font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.wrap { max-width: 1440px; margin: 0 auto; padding: 24px 20px 48px; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible, .vscroll:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px;
+}
+[hidden] { display: none !important; }
+header { display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: flex-end; }
+h1 { margin: 0; font-size: 28px; letter-spacing: -0.02em; }
+header p { margin: 6px 0 0; color: var(--muted); }
+nav { display: flex; flex-wrap: wrap; gap: 8px; }
+nav a { border: 1px solid var(--border); background: var(--panel); border-radius: 8px; padding: 6px 12px; }
+nav a:hover { border-color: var(--accent); text-decoration: none; }
+.card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; }
+.metrics { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 22px; }
+.metric { padding: 14px 16px; }
+.metric .k { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
+.metric .v { font: 600 24px var(--mono); margin-top: 4px; }
+.metric .s { color: var(--muted); font-size: 12px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin: 20px 0 12px; }
+.pill { display: inline-flex; flex-wrap: wrap; background: var(--panel); border: 1px solid var(--border); border-radius: 999px; padding: 4px; gap: 4px; }
+.pill button { border: 0; background: transparent; border-radius: 999px; padding: 7px 16px; color: var(--muted); }
+.pill button[aria-pressed="true"] { background: var(--accent); color: #07102a; font-weight: 600; }
+.btn { border: 1px solid var(--border); background: var(--panel2); border-radius: 8px; padding: 6px 12px; }
+.btn:hover:not(:disabled) { border-color: var(--accent); }
+.btn:disabled { opacity: .4; cursor: default; }
+.stages { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
+.stage {
+  text-align: left; padding: 12px; border: 1px solid var(--border); border-top: 3px solid var(--c);
+  background: var(--panel); border-radius: 10px; display: flex; flex-direction: column; gap: 6px;
+}
+.stage:hover { background: var(--panel2); }
+.stage[aria-pressed="true"] { border-color: var(--c); background: var(--panel2); box-shadow: 0 0 0 1px var(--c) inset; }
+.stage .n { color: var(--c); font: 600 11px var(--mono); }
+.stage .t { font-weight: 600; font-size: 13px; line-height: 1.35; flex: 1; }
+.stage .m { color: var(--muted); font: 12px var(--mono); }
+h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin: 22px 0 8px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  border: 1px solid var(--border); background: var(--panel2); border-radius: 999px; padding: 3px 11px;
+  font: 12px var(--mono); max-width: 100%; overflow-wrap: anywhere; text-align: left;
+}
+.chip:hover:not(:disabled) { border-color: var(--c, var(--accent)); }
+.chip.landmark { border-left: 3px solid var(--c); }
+.chip.outside { border-style: dashed; color: var(--muted); }
+.chip:disabled { opacity: .5; cursor: default; }
+.split { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 12px; margin-top: 22px; align-items: start; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; border-bottom: 1px solid var(--border); }
+.controls input, .controls select { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; }
+.controls input { flex: 1; min-width: 180px; }
+.count { padding: 6px 12px; color: var(--muted); font-size: 12px; }
+.row, .thead {
+  display: grid; grid-template-columns: minmax(0, 1fr) 46px 60px 60px 50px; gap: 8px; align-items: center; padding: 0 12px;
+}
+.thead { color: var(--muted); font-size: 11px; text-transform: uppercase; border-bottom: 1px solid var(--border); height: 30px; }
+.thead span:not(:first-child), .row span:not(:first-child) { text-align: right; }
+.vscroll { height: 600px; overflow-y: auto; position: relative; }
+.row {
+  position: absolute; left: 0; right: 0; height: 36px; border: 0; border-left: 3px solid var(--c);
+  border-bottom: 1px solid #1a2338; background: transparent; text-align: left; width: 100%; font: 12px var(--mono);
+}
+.row:hover { background: var(--panel2); }
+.row.sel { background: #1d2a4a; }
+.row .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.star { color: #ffd166; }
+.inspector { padding: 18px; position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; }
+.fullname { font: 600 15px var(--mono); overflow-wrap: anywhere; margin: 12px 0 8px; }
+.badge { display: inline-block; border: 1px solid var(--c); color: var(--c); border-radius: 6px; padding: 1px 8px; font-size: 12px; margin: 0 6px 4px 0; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+.stats div { background: var(--panel2); border-radius: 8px; padding: 8px 10px; }
+.stats b { display: block; font: 600 18px var(--mono); }
+.stats small { color: var(--muted); }
+.note { border-left: 3px solid #ffd166; background: #1b1d2a; padding: 10px 12px; border-radius: 0 8px 8px 0; overflow-wrap: anywhere; }
+.links { display: flex; flex-direction: column; gap: 4px; margin: 12px 0; font: 12px var(--mono); overflow-wrap: anywhere; }
+.muted { color: var(--muted); font-size: 12px; }
+.error { padding: 24px; margin-top: 24px; border-color: #d96c75; }
+code { font-family: var(--mono); background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 2px 6px; overflow-wrap: anywhere; }
+@media (max-width: 960px) {
+  .metrics { grid-template-columns: repeat(2, 1fr); }
+  .split { grid-template-columns: minmax(0, 1fr); }
+  .inspector { position: static; max-height: none; }
+  .vscroll { height: 420px; }
+}
+@media (max-width: 520px) {
+  .row, .thead { grid-template-columns: minmax(0, 1fr) 30px 46px; }
+  .row span:nth-child(4), .row span:nth-child(5), .thead span:nth-child(4), .thead span:nth-child(5) { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Minimal Riemann Hypothesis Explorer</h1>
+      <p>A roughly 200x extraction from constantterm/gln: 129,497 Lean files down to 586 (minimal RH) or 649 (full foundations).</p>
+    </div>
+    <nav aria-label="Documentation">
+      <a href="../README.md">README</a>
+      <a href="ARCHITECTURE.md">ARCHITECTURE</a>
+      <a href="AUDIT.md">AUDIT</a>
+      <a href="https://github.com/constantterm/gln" target="_blank" rel="noopener">Upstream GitHub</a>
+    </nav>
+  </header>
+
+  <div id="status" class="card error" role="status">Loading graph data...</div>
+
+  <main id="app" hidden>
+    <section class="metrics" id="metrics" aria-label="Metrics"></section>
+
+    <div class="toolbar">
+      <div class="pill" role="group" aria-label="Core selection">
+        <button type="button" id="mode-min" aria-pressed="true"></button>
+        <button type="button" id="mode-full" aria-pressed="false"></button>
+      </div>
+      <button type="button" class="btn" id="all-stages">All Stages</button>
+    </div>
+    <section class="stages" id="stages" aria-label="Pipeline stages"></section>
+
+    <h2>Landmark theorems</h2>
+    <div class="chips" id="landmarks"></div>
+
+    <div class="split">
+      <section class="card" aria-label="Module list">
+        <div class="controls">
+          <input type="search" id="search" placeholder="Search module, group or highlight" aria-label="Search modules">
+          <select id="sort" aria-label="Sort order">
+            <option value="dist">Distance from RH</option>
+            <option value="height">DAG Height</option>
+            <option value="lines">Lines (desc)</option>
+            <option value="alpha">Alphabetical</option>
+          </select>
+        </div>
+        <div class="count" id="count" aria-live="polite"></div>
+        <div class="thead"><span>Module</span><span>Stage</span><span>Lines</span><span>Height</span><span>Dist</span></div>
+        <div class="vscroll" id="scroll" tabindex="0" aria-label="Modules (use arrow keys to move)"><div id="spacer"></div></div>
+      </section>
+      <aside class="card inspector" id="inspector" aria-label="Module inspector"></aside>
+    </div>
+  </main>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var UPSTREAM = "https://github.com/constantterm/gln/blob/9924a353b78b2920c20fdf585ae0e302d6206451/";
+  var COLORS = { 1: "#5eead4", 2: "#60a5fa", 3: "#a78bfa", 4: "#f472b6", 5: "#fb923c", 6: "#facc15", 7: "#94a3b8" };
+  var ROW = 36;
+
+  var data, byId = new Map(), modules = [], list = [];
+  var state = { mode: "min", stage: null, query: "", sort: "dist", selected: null, history: [] };
+
+  function $(id) { return document.getElementById(id); }
+  function fmt(n) { return Number(n).toLocaleString("en-US"); }
+  function color(stage) { return COLORS[stage] || COLORS[7]; }
+  function inMode(m) { return state.mode === "full" || m.in_minimal_rh; }
+  function shortName(id) {
+    var m = byId.get(id);
+    return m ? m.short : id.replace(/^GaussianModel\.Foundations\./, "");
+  }
+
+  function el(tag, attrs, children) {
+    var node = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) {
+      if (k === "text") node.textContent = attrs[k];
+      else if (k === "color") node.style.setProperty("--c", attrs[k]);
+      else if (k === "onclick") node.addEventListener("click", attrs[k]);
+      else node.setAttribute(k, attrs[k]);
+    });
+    (children || []).forEach(function (c) { if (c) node.append(c); });
+    return node;
+  }
+
+  function totals() {
+    var m = data.meta;
+    return state.mode === "full"
+      ? { files: m.full_files, lines: m.full_lines }
+      : { files: m.minimal_rh_files, lines: m.minimal_rh_lines };
+  }
+
+  function renderMetrics() {
+    var m = data.meta, t = totals();
+    var items = [
+      ["Total Files", fmt(t.files), "of " + fmt(m.source_total_files) + " upstream"],
+      ["Total Lines", fmt(t.lines), "of " + fmt(m.source_total_lines) + " upstream"],
+      ["Compression Factor", (m.source_total_lines / t.lines).toFixed(1) + "x", "by lines; " + (m.source_total_files / t.files).toFixed(1) + "x by files"],
+      ["Escape Hatches", "0", "in the extracted core"],
+      ["Lean Version", String(m.lean_toolchain).split(":").pop(), m.lean_toolchain]
+    ];
+    $("metrics").replaceChildren.apply($("metrics"), items.map(function (i) {
+      return el("div", { "class": "card metric" }, [
+        el("div", { "class": "k", text: i[0] }),
+        el("div", { "class": "v", text: i[1] }),
+        el("div", { "class": "s", text: i[2] })
+      ]);
+    }));
+  }
+
+  function renderStages() {
+    var full = state.mode === "full";
+    var cards = data.stages.filter(function (s) { return (full ? s.files : s.min_files) > 0; }).map(function (s) {
+      var title = s.name.replace(/^Stage \d+:\s*/, "");
+      return el("button", {
+        type: "button", "class": "stage", color: color(s.id),
+        "aria-pressed": String(state.stage === s.id),
+        onclick: function () {
+          state.stage = state.stage === s.id ? null : s.id;
+          renderStages();
+          refreshList(true);
+        }
+      }, [
+        el("span", { "class": "n", text: "STAGE " + s.id }),
+        el("span", { "class": "t", text: title }),
+        el("span", { "class": "m", text: fmt(full ? s.files : s.min_files) + " files / " + fmt(full ? s.lines : s.min_lines) + " lines" })
+      ]);
+    });
+    $("stages").replaceChildren.apply($("stages"), cards);
+    $("all-stages").disabled = state.stage === null;
+  }
+
+  function renderLandmarks() {
+    var chips = modules.filter(function (m) { return m.highlight && inMode(m); })
+      .sort(function (a, b) { return a.stage - b.stage || a.short.localeCompare(b.short); })
+      .map(function (m) {
+        return el("button", {
+          type: "button", "class": "chip landmark", color: color(m.stage), title: m.highlight, text: m.short,
+          onclick: function () { jump(m.id); }
+        });
+      });
+    $("landmarks").replaceChildren.apply($("landmarks"), chips);
+  }
+
+  var SORTS = {
+    dist: function (a, b) { return a.dist - b.dist || a.id.localeCompare(b.id); },
+    height: function (a, b) { return b.height - a.height || a.id.localeCompare(b.id); },
+    lines: function (a, b) { return b.lines - a.lines || a.id.localeCompare(b.id); },
+    alpha: function (a, b) { return a.id.localeCompare(b.id); }
+  };
+
+  function refreshList(resetScroll) {
+    var q = state.query.trim().toLowerCase();
+    list = modules.filter(function (m) {
+      if (!inMode(m)) return false;
+      if (state.stage !== null && m.stage !== state.stage) return false;
+      return !q || (m.id + "\n" + m.group + "\n" + (m.highlight || "")).toLowerCase().indexOf(q) !== -1;
+    }).sort(SORTS[state.sort]);
+    var lines = list.reduce(function (sum, m) { return sum + m.lines; }, 0);
+    $("count").textContent = list.length
+      ? fmt(list.length) + " modules, " + fmt(lines) + " lines"
+      : "No modules match the current filters.";
+    $("spacer").style.height = list.length * ROW + "px";
+    if (resetScroll) $("scroll").scrollTop = 0;
+    renderRows();
+  }
+
+  // Only the rows near the viewport are in the DOM.
+  function renderRows() {
+    var box = $("scroll"), spacer = $("spacer");
+    var start = Math.max(0, Math.floor(box.scrollTop / ROW) - 6);
+    var end = Math.min(list.length, start + Math.ceil((box.clientHeight || 600) / ROW) + 12);
+    var rows = list.slice(start, end).map(function (m, i) {
+      var sel = m.id === state.selected;
+      var row = el("button", {
+        type: "button", "class": sel ? "row sel" : "row", color: color(m.stage), title: m.id, tabindex: "-1",
+        "aria-current": String(sel),
+        onclick: function () { select(m.id); box.focus({ preventScroll: true }); }
+      }, [
+        el("span", { "class": "name" }, [m.highlight ? el("span", { "class": "star", text: "★ " }) : null, m.short]),
+        el("span", { text: String(m.stage) }),
+        el("span", { text: fmt(m.lines) }),
+        el("span", { text: String(m.height) }),
+        el("span", { text: String(m.dist) })
+      ]);
+      row.style.top = (start + i) * ROW + "px";
+      return row;
+    });
+    spacer.replaceChildren.apply(spacer, rows);
+  }
+
+  function reveal(id) {
+    var i = list.findIndex(function (m) { return m.id === id; });
+    if (i < 0) return;
+    var box = $("scroll");
+    if (i * ROW < box.scrollTop || (i + 1) * ROW > box.scrollTop + box.clientHeight) {
+      box.scrollTop = Math.max(0, i * ROW - box.clientHeight / 2);
+    }
+    renderRows();
+  }
+
+  function select(id) {
+    if (!byId.has(id) || id === state.selected) return;
+    if (state.selected) state.history.push(state.selected);
+    state.selected = id;
+    renderRows();
+    renderInspector();
+  }
+
+  // Select a module and clear any filter that would hide it from the table.
+  function jump(id) {
+    select(id);
+    if (!list.some(function (m) { return m.id === id; })) {
+      state.stage = null;
+      state.query = "";
+      $("search").value = "";
+      renderStages();
+      refreshList(false);
+    }
+    reveal(id);
+    renderInspector();
+  }
+
+  function back() {
+    var id = state.history.pop();
+    if (!id) return;
+    state.selected = id;
+    renderRows();
+    reveal(id);
+    renderInspector();
+  }
+
+  function neighbors(title, ids) {
+    var chips = (ids || []).map(function (id) {
+      var m = byId.get(id);
+      var outside = m && !inMode(m);
+      var attrs = {
+        type: "button", "class": outside ? "chip outside" : "chip", text: shortName(id),
+        title: id + (outside ? " (full core only)" : "") + (m ? "" : " (no record in graph data)")
+      };
+      if (m) {
+        attrs.color = color(m.stage);
+        attrs.onclick = function () { jump(id); };
+      }
+      var chip = el("button", attrs);
+      chip.disabled = !m;
+      return chip;
+    });
+    return el("div", {}, [
+      el("h2", { text: title + " (" + chips.length + ")" }),
+      chips.length ? el("div", { "class": "chips" }, chips) : el("div", { "class": "muted", text: "None" })
+    ]);
+  }
+
+  function renderInspector() {
+    var box = $("inspector"), m = byId.get(state.selected);
+    var backButton = el("button", { type: "button", "class": "btn", text: "← Back", onclick: back });
+    backButton.disabled = state.history.length === 0;
+    if (!m) {
+      box.replaceChildren(el("div", { "class": "muted", text: "Select a module to inspect it." }));
+      return;
+    }
+    var stage = data.stages.find(function (s) { return s.id === m.stage; });
+    box.style.setProperty("--c", color(m.stage));
+    box.replaceChildren.apply(box, [
+      backButton,
+      el("div", { "class": "fullname", text: m.id }),
+      el("div", {}, [
+        el("span", { "class": "badge", color: color(m.stage), text: stage ? stage.name : "Stage " + m.stage }),
+        el("span", { "class": "badge", color: "#8592ad", text: m.group }),
+        el("span", { "class": "badge", color: "#8592ad", text: m.in_minimal_rh ? "Minimal RH core" : "Full core only" })
+      ]),
+      el("div", { "class": "stats" }, [
+        ["Lines", fmt(m.lines)], ["DAG height", m.height], ["Distance from entry", m.dist]
+      ].map(function (s) {
+        return el("div", {}, [el("b", { text: String(s[1]) }), el("small", { text: s[0] })]);
+      })),
+      m.highlight ? el("div", { "class": "note", text: m.highlight }) : null,
+      el("div", { "class": "links" }, [
+        el("a", { href: UPSTREAM + encodeURI(m.path), target: "_blank", rel: "noopener", text: "Upstream source: " + m.path }),
+        el("a", { href: "../" + encodeURI(m.path), text: "Local file: ../" + m.path }),
+        el("span", { "class": "muted", text: "The local link works when the repository root is being served." })
+      ]),
+      neighbors("Direct Imports", m.deps),
+      neighbors("Used By", m.rdeps)
+    ].filter(Boolean));
+  }
+
+  function setMode(mode) {
+    state.mode = mode;
+    $("mode-min").setAttribute("aria-pressed", String(mode === "min"));
+    $("mode-full").setAttribute("aria-pressed", String(mode === "full"));
+    var stage = data.stages.find(function (s) { return s.id === state.stage; });
+    if (stage && !(mode === "full" ? stage.files : stage.min_files)) state.stage = null;
+    var current = byId.get(state.selected);
+    if (current && !inMode(current)) {
+      state.selected = defaultModule();
+      state.history = [];
+    }
+    renderMetrics();
+    renderStages();
+    renderLandmarks();
+    refreshList(true);
+    renderInspector();
+  }
+
+  function defaultModule() {
+    var entry = "GaussianModel.Foundations.Assembly.RiemannHypothesis";
+    return byId.has(entry) ? entry : (modules[0] && modules[0].id) || null;
+  }
+
+  function init(json) {
+    data = json;
+    modules = json.modules || json.modules_sample;
+    if (!json.meta || !json.stages || !Array.isArray(modules)) throw new Error("Unexpected graph_data.json layout");
+    modules.forEach(function (m) { byId.set(m.id, m); });
+    var meta = json.meta;
+    $("mode-min").textContent = "Minimal RH Core (" + fmt(meta.minimal_rh_files) + " files, " + fmt(meta.minimal_rh_lines) + " lines)";
+    $("mode-full").textContent = "Full Foundations Core (" + fmt(meta.full_files) + " files, " + fmt(meta.full_lines) + " lines)";
+
+    $("mode-min").addEventListener("click", function () { setMode("min"); });
+    $("mode-full").addEventListener("click", function () { setMode("full"); });
+    $("all-stages").addEventListener("click", function () {
+      state.stage = null;
+      renderStages();
+      refreshList(true);
+    });
+    $("search").addEventListener("input", function (e) { state.query = e.target.value; refreshList(true); });
+    $("sort").addEventListener("change", function (e) { state.sort = e.target.value; refreshList(true); });
+    $("scroll").addEventListener("scroll", renderRows, { passive: true });
+    $("scroll").addEventListener("keydown", function (e) {
+      if ((e.key !== "ArrowDown" && e.key !== "ArrowUp") || !list.length) return;
+      e.preventDefault();
+      var i = list.findIndex(function (m) { return m.id === state.selected; });
+      var next = i < 0 ? 0 : Math.min(list.length - 1, Math.max(0, i + (e.key === "ArrowDown" ? 1 : -1)));
+      $("scroll").focus({ preventScroll: true });
+      select(list[next].id);
+      reveal(list[next].id);
+    });
+    window.addEventListener("resize", renderRows);
+
+    state.selected = defaultModule();
+    $("status").hidden = true;
+    $("app").hidden = false;
+    setMode("min");
+  }
+
+  function fail(err) {
+    var status = $("status");
+    $("app").hidden = true;
+    status.hidden = false;
+    status.replaceChildren(
+      el("strong", { text: "Could not load ./graph_data.json" }),
+      el("p", {}, [
+        "Browsers block fetch() for pages opened via file://. Run ",
+        el("code", { text: "python3 -m http.server -d docs 8000" }),
+        " and open ",
+        el("a", { href: "http://localhost:8000", text: "http://localhost:8000" }),
+        "."
+      ]),
+      el("p", { "class": "muted", text: "Details: " + (err && err.message ? err.message : String(err)) })
+    );
+  }
+
+  fetch("./graph_data.json")
+    .then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    })
+    .then(init)
+    .catch(fail);
+})();
+</script>
+</body>
+</html>
