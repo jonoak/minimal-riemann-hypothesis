@@ -39,7 +39,7 @@ Exact rank floor: cutting the ring {A,B}|{C,D} crosses bc, da, ac, bd and {A,D}|
 
 Mirrors `Examples/MillerPrimality.lean` (`isStrongProbablePrime`, a not a unit means failure) and `NonWieferichPrimes.lean`. 128-bit `__uint128_t` modular multiplication on all 304 CUs.
 
-**Sweep A.** 44,238,545 odd composites up to 10^8 (matches 5*10^7 odd numbers minus 1 minus 5,761,454 odd primes). GPU kernel 46.6 ms (0.75 s including sieve and copy), 948 million composites/s. Cross-checks: 20,000 random composites plus the first 50,000 composites recomputed in pure Python from the Lean definition, 0 mismatches.
+**Sweep A.** 44,238,545 odd composites up to 10^8 (matches 5*10^7 odd numbers minus 1 minus 5,761,454 odd primes). GPU kernel 46.6 ms (1.04 s total including sieve and copy), 948 million composites/s (kernel throughput). Cross-checks: 20,000 random composites plus the first 50,000 composites recomputed in pure Python from the Lean definition, 0 mismatches.
 - Largest witness: w = 7 at n = 25,326,001 (the only one); histogram w=2: 44,238,057; w=3: 467; w=5: 20; w=7: 1 (no w=4 or 6 occurs).
 - Next largest: w = 5 at 1,373,653, 1,530,787 and 18 others (top 20 table in JSON).
 - Largest w/(ln n)^2 is 0.414 at n = 9 (w=2); then 15 (0.273), 21 (0.216), 25 (0.193). Among n > 10^3 the ratio is at most about 0.06. Bach's bound 2(ln n)^2 is never approached (max ratio 0.414 against 2).

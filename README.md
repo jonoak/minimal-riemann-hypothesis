@@ -2,6 +2,8 @@
 
 **A standalone Lean 4 core for `_root_.RiemannHypothesis` and Hecke GRH, extracted from [constantterm/gln](https://github.com/constantterm/gln): 586 files for the minimal entry, 649 for the full Foundations entry.**
 
+**Video walkthrough (21 min):** [We Opened the 18-Million-Line Riemann Hypothesis Proof](https://youtu.be/dQ7SHth0qjs) on Folded Vector. | **Live explorer:** [Interactive 649-file dependency graph](https://jonoak.github.io/minimal-riemann-hypothesis/)
+
 This repository isolates the import closure behind Mathlib's standard `_root_.RiemannHypothesis` declaration, together with the generalized Riemann hypothesis for Hecke L-functions, from the much larger `constantterm/gln` repository. The only external dependency of the 649-file closure is Mathlib. The argument starts from a diagonalization theorem about planar wire crossings, builds a continuous-rank geometry from the resulting crossing cost, constructs a synthetic curve over number fields, derives a one-sided square-root Weil bound from intersection positivity, and finishes with Landau positivity and Galois bookkeeping.
 
 ## Size reduction
@@ -49,7 +51,7 @@ Pinned versions:
 
 ### Independent verification of upstream
 
-MIT mathematician Andrew V. Sutherland verified the `comparator.json` of `constantterm/gln`, which includes `Results.riemann_hypothesis_standard_and_pairs`, across 6 independent checkers (including `comparator`, `leanchecker-paranoid`, `nanoda`, and `con-leche`). Only Lean's 3 standard axioms were used: `propext`, `Classical.choice`, `Quot.sound`.
+MIT mathematician Andrew V. Sutherland verified the `comparator.json` of `constantterm/gln` ([independent verification notes](https://math.mit.edu/~drew/gln/)), which includes `Results.riemann_hypothesis_standard_and_pairs`, across 6 independent checkers (including `comparator`, `leanchecker-paranoid`, `nanoda`, and `con-leche`). Only Lean's 3 standard axioms were used: `propext`, `Classical.choice`, `Quot.sound`.
 
 That verification applies to the upstream repository. The measurements above are the local check of this extraction.
 

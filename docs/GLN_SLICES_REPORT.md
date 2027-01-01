@@ -7,7 +7,7 @@ Build host: AMD Instinct MI300X cloud host (`20` CPU threads, `235 GiB` RAM, CPU
 
 ## Summary of all compiled & audited slices
 
-Every closure below was extracted with `scripts/extract_closure.py`, scanned with `scripts/audit_escapes.py` (**0 forbidden escape hatches** across every slice), compiled from source with `lake build`, and checked with `#print axioms` (**only `[propext, Classical.choice, Quot.sound]`**).
+Every closure below was extracted with `scripts/extract_closure.py`, scanned with `scripts/audit_escapes.py` (**0 `sorry`/`axiom` across every slice**; **0 forbidden hits** on 6 of 7 slices, with 9 benign `ForMathlib` `elab` macros in DeRham), compiled from source with `lake build`, and checked with `#print axioms` (**only `[propext, Classical.choice, Quot.sound]`**).
 
 | Conjecture / Slice | Entry Module(s) | Files | Lines | DAG Height | Wall Time | Peak Single-Process RSS | Escape Scan | Rust `nanoda 0.4.33` |
 |---|---|---:|---:|---:|---:|---:|---|---|
